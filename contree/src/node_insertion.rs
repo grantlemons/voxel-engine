@@ -1,8 +1,10 @@
 use glam::Vec3;
 
+use crate::GPUBindable;
+
 use super::{Addr, ChildIndex, Contree, finding::FindResult, util::*};
 
-impl Contree<'_> {
+impl<T: GPUBindable> Contree<T> {
     /// Grow upward until the position is in bounds
     fn grow_to_accomodate(&mut self, pos: Vec3) {
         // ensures there is a root
@@ -113,9 +115,9 @@ impl Contree<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ContreeInner;
+    use crate::{ContreeInner, DummyBinding};
 
-    fn create_contree(size: u32, p: Vec3) -> Contree<'static> {
+    fn create_contree(size: u32, p: Vec3) -> Contree<DummyBinding> {
         assert!(size > 4, "The root node cannot be a leaf!");
         let mut contree = Contree {
             size,

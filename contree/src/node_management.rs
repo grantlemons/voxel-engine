@@ -1,3 +1,5 @@
+use crate::GPUBindable;
+
 use super::{Addr, ChildIndex, Contree, ContreeInner, ContreeLeaf};
 
 bitflags::bitflags! {
@@ -9,7 +11,7 @@ bitflags::bitflags! {
     }
 }
 
-impl Contree<'_> {
+impl<T: GPUBindable> Contree<T> {
     pub(super) fn create_root_node(&mut self) -> Addr {
         let new_node = ContreeInner {
             contains: 0,

@@ -57,7 +57,7 @@ type ChildIndex = u8;
 pub type Addr = u32;
 
 #[derive(Debug)]
-pub struct Contree<'a> {
+pub struct Contree<T: GPUBindable> {
     pub center_offset: Vec3,
     pub root: Option<Addr>,
     /// Distance from face to face
@@ -66,17 +66,17 @@ pub struct Contree<'a> {
     pub leaves: Vec<ContreeLeaf>,
     pub inner_tombstones: Vec<Addr>,
     pub leaf_tombstones: Vec<Addr>,
-    pub binding: &'a dyn GPUBindable,
+    pub binding: T,
 }
 
-impl Default for Contree<'_> {
+impl Default for Contree<DummyBinding> {
     fn default() -> Self {
-        Self::new(&DummyBinding)
+        Self::new(DummyBinding)
     }
 }
 
-impl<'a> Contree<'a> {
-    pub fn new(binding: &'a dyn GPUBindable) -> Self {
+impl<T: GPUBindable> Contree<T> {
+    pub fn new(binding: T) -> Self {
         let mut new = Self {
             center_offset: Default::default(),
             root: None,
@@ -92,7 +92,7 @@ impl<'a> Contree<'a> {
     }
 }
 
-impl std::fmt::Display for Contree<'_> {
+impl<T: GPUBindable> std::fmt::Display for Contree<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if let Some(root) = self.root {
             let mut stack = vec![root];

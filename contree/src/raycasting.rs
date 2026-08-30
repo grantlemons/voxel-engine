@@ -1,7 +1,9 @@
+use crate::GPUBindable;
+
 use super::{Contree, finding::FindResult, util::*};
 use glam::Vec3;
 
-impl Contree<'_> {
+impl<T: GPUBindable> Contree<T> {
     pub fn raycast(&self, pos: Vec3, dir: Vec3) -> Option<Vec3> {
         let norm_dir = dir.normalize();
         let inv_norm_dir = norm_dir.recip();
@@ -62,9 +64,11 @@ impl Contree<'_> {
 
 #[cfg(test)]
 mod tests {
+    use crate::DummyBinding;
+
     use super::*;
 
-    fn create_contree(size: u32, p: Vec3) -> Contree<'static> {
+    fn create_contree(size: u32, p: Vec3) -> Contree<DummyBinding> {
         assert!(size > 4, "The root node cannot be a leaf!");
         let mut contree = Contree {
             size,

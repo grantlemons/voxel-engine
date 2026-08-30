@@ -1,10 +1,10 @@
-use contree::Contree;
 use contree::util::morton_code;
+use contree::{Contree, DummyBinding};
 use criterion::{Criterion, criterion_group, criterion_main};
 use glam::Vec3;
 use std::hint::black_box;
 
-fn create_contree(size: u32, p: Vec3) -> Contree<'static> {
+fn create_contree(size: u32, p: Vec3) -> Contree<DummyBinding> {
     assert!(size > 4, "The root node cannot be a leaf!");
     let mut contree = Contree {
         size,
@@ -30,7 +30,7 @@ fn finding_benchmark(c: &mut Criterion) {
 fn raycast_benchmark(c: &mut Criterion) {
     let contree = create_contree(16, Vec3::ZERO);
 
-    fn fan(contree: &Contree) {
+    fn fan(contree: &Contree<DummyBinding>) {
         let distance = 5.;
         let pos = Vec3::new(distance + 0.5, 0., 0.);
 
