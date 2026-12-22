@@ -4,7 +4,7 @@ use bytemuck::cast_slice;
 use flume::Sender;
 use glam::{Mat4, Vec3, Vec4Swizzles, vec4};
 
-use contree::{Addr, Contree, ContreeInner, ContreeLeaf, GPUBindable};
+use contree::{Addr, Contree, ContreeInner, ContreeLeaf, GPUBindable, Material};
 
 #[derive(Debug, Clone)]
 pub struct ChannelBinding {
@@ -194,6 +194,16 @@ impl State {
                     },
                     count: None,
                 },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
             ],
         });
 
@@ -208,6 +218,13 @@ impl State {
             label: Some("Leaf Node Arena"),
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             size: device.limits().max_storage_buffer_binding_size as u64,
+            mapped_at_creation: false,
+        });
+
+        let materials = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Material Colors"),
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+            size: size_of::<Material>() as u64, // 1
             mapped_at_creation: false,
         });
 
@@ -227,6 +244,14 @@ impl State {
                     binding: 1,
                     resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
                         buffer: &leaf_nodes,
+                        offset: 0,
+                        size: None,
+                    }),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
+                        buffer: &materials,
                         offset: 0,
                         size: None,
                     }),
@@ -348,6 +373,7 @@ impl Renderer {
                 _padding: [0; 3],
             },
         };
+
         render_pass.set_pipeline(&self.state.pipeline);
         render_pass.set_push_constants(wgpu::ShaderStages::FRAGMENT, 0, bytemuck::bytes_of(&world));
         render_pass.set_bind_group(0, &self.state.bind_group, &[]);

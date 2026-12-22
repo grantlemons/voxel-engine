@@ -78,9 +78,9 @@ fn fs_main(@builtin(position) in: vec4f) -> @location(0) vec4f {
     if hit.valid {
         color = vec3f(1.);
     }
-    let tone_mapped = color / (color + 1.);
 
-    return vec4f(tone_mapped, 1.);
+    let tone_mapped = color / (color + 1.);
+    return vec4f(vec3f(f32((leaves[0].contains[0] + leaves[0].contains[1]) != 0)), 1.);
 }
 
 // raycast to each light source nearby, return an rgb value representing the sum

@@ -1,5 +1,6 @@
 use std::{collections::HashSet, sync::Arc};
 
+use glam::Vec3;
 use winit::{
     application::ApplicationHandler,
     error::EventLoopError,
@@ -42,7 +43,12 @@ impl ApplicationHandler for App {
         dbg!("window resumed, reconstructing renderer");
         let window_attributes = Window::default_attributes().with_title("Voxel Engine");
         let window = Arc::new(event_loop.create_window(window_attributes).unwrap());
+
         self.renderer = Some(pollster::block_on(Renderer::new(window)).unwrap());
+
+        if let Some(r) = &mut self.renderer {
+            r.contree.insert(Vec3::ZERO, 10);
+        }
     }
 
     fn device_event(&mut self, _event_loop: &ActiveEventLoop, _id: DeviceId, event: DeviceEvent) {
