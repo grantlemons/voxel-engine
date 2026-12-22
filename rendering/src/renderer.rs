@@ -24,7 +24,7 @@ impl GPUBindable for ChannelBinding {
 
     fn write_leaf(&self, addr: Addr, data: &[ContreeLeaf]) {
         let _ = self.writer.send(BufferWriteCommand {
-            target_buffer: self.inner_buffer.clone(),
+            target_buffer: self.leaf_buffer.clone(),
             offset: addr as u64 * size_of::<ContreeLeaf>() as u64,
             new_data: cast_slice(data).to_vec(),
         });
