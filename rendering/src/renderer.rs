@@ -86,7 +86,7 @@ pub struct Renderer {
     state: State,
     pub window: Arc<winit::window::Window>,
     pub camera: Camera,
-    pub contree: Contree,
+    pub contree: Contree<ChannelBinding>,
     pub buffers: Arc<Buffers>,
     buffer_reader: flume::Receiver<BufferWriteCommand>,
 }
@@ -110,9 +110,16 @@ pub struct State {
     buffers: Arc<Buffers>,
 }
 
+#[repr(C, align(16))]
+#[derive(Debug, Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct World {
+    camera: Camera,
+    contree: ContreeData,
+}
+
 impl State {
     pub async fn new(window: Arc<winit::window::Window>) -> anyhow::Result<Self> {
-        let num_push_vectors = size_of::<Camera>() as u32 + size_of::<ContreeData>() as u32;
+        let num_push_vectors = size_of::<World>() as u32;
         let size = window.inner_size();
 
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
@@ -162,7 +169,7 @@ impl State {
             desired_maximum_frame_latency: 2,
         };
 
-        let shader = device.create_shader_module(wgpu::include_wgsl!("test_shader.wgsl"));
+        let shader = device.create_shader_module(wgpu::include_wgsl!("contree.wgsl"));
 
         let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Bind Group Layout"),
@@ -286,11 +293,11 @@ impl Renderer {
         Ok(Self {
             window,
             buffers: state.buffers.clone(),
-            contree: Contree::new(Box::new(ChannelBinding {
+            contree: Contree::new(ChannelBinding {
                 writer: buffer_writer,
                 inner_buffer: state.buffers.inner_nodes.clone(),
                 leaf_buffer: state.buffers.leaf_nodes.clone(),
-            })),
+            }),
             state,
             camera: Default::default(),
             buffer_reader,
@@ -332,22 +339,17 @@ impl Renderer {
             occlusion_query_set: None,
         });
 
-        render_pass.set_pipeline(&self.state.pipeline);
-        render_pass.set_push_constants(
-            wgpu::ShaderStages::FRAGMENT,
-            0,
-            bytemuck::bytes_of(&self.camera),
-        );
-        render_pass.set_push_constants(
-            wgpu::ShaderStages::FRAGMENT,
-            size_of::<Camera>() as u32,
-            bytemuck::bytes_of(&ContreeData {
+        let world = World {
+            camera: self.camera,
+            contree: ContreeData {
                 size: self.contree.size,
-                root_addr: self.contree.root,
+                root_addr: self.contree.root.unwrap(),
                 center_offset: self.contree.center_offset.to_array(),
                 _padding: [0; 3],
-            }),
-        );
+            },
+        };
+        render_pass.set_pipeline(&self.state.pipeline);
+        render_pass.set_push_constants(wgpu::ShaderStages::FRAGMENT, 0, bytemuck::bytes_of(&world));
         render_pass.set_bind_group(0, &self.state.bind_group, &[]);
         render_pass.draw(0..3, 0..1);
     }
