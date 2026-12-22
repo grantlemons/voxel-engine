@@ -138,3 +138,65 @@ impl<T: GPUBindable> std::fmt::Display for Contree<T> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use glam::{Mat3, Vec2, Vec3};
+    use image::ImageBuffer;
+
+    use crate::{Contree, DummyBinding};
+
+    fn create_contree(size: u32, p: Vec3) -> Contree<DummyBinding> {
+        assert!(size > 4, "The root node cannot be a leaf!");
+        let mut contree = Contree {
+            size,
+            ..Default::default()
+        };
+        contree.insert(p, 10);
+        contree
+    }
+
+    #[test]
+    fn render() {
+        let mut contree = create_contree(16, Vec3::ZERO);
+        contree.insert(Vec3::new(1., 0., 0.), 10);
+        contree.insert(Vec3::new(1., 1., 0.), 10);
+        contree.insert(Vec3::new(2., 1., 0.), 10);
+
+        let distance = 5.;
+        let pos = Vec3::new(2., 1., -distance);
+
+        let img = ImageBuffer::from_fn(1080, 1080, |x, y| {
+            let size = Vec2::new(1080., 1080.);
+            let fov: f32 = 50.;
+
+            let pix = Vec2::new(x as f32, size.y - y as f32);
+
+            // distance between the ray origin and screen based on fov
+            let screen_dist = (size.x / 2.) / (fov / 2.).to_radians().tan();
+
+            // direction vector to screen pixel from origin
+            let pixel_dir = Vec3::new(pix.x - (size.x / 2.), pix.y - (size.y / 2.), screen_dist);
+
+            let rotation_matrix = Mat3::default()
+                * Mat3::from_rotation_y(-10f32.to_radians())
+                * Mat3::from_rotation_x(10f32.to_radians());
+            let dir = rotation_matrix * pixel_dir;
+
+            if contree.raycast(pos, dir).is_some() {
+                image::Rgb([255, 255, 255])
+            } else {
+                image::Rgb([0, 0, 0])
+            }
+        });
+        image::save_buffer_with_format(
+            "image.png",
+            &img,
+            1080,
+            1080,
+            image::ColorType::Rgb8,
+            image::ImageFormat::Png,
+        )
+        .unwrap();
+    }
+}
