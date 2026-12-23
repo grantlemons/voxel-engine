@@ -76,11 +76,33 @@ fn fs_main(@builtin(position) in: vec4f) -> @location(0) vec4f {
     let hit = raycast(world.camera.position, dir);
     var color: vec3f;
     if hit.valid {
-        color = vec3f(1.);
+        color = vec3f(0.75);
     }
 
     let tone_mapped = color / (color + 1.);
-    return vec4f(vec3f(f32((leaves[0].contains[0] + leaves[0].contains[1]) != 0)), 1.);
+    return vec4f(
+            color + mix(vec3f(1., 1., 0.), vec3f(0.5, 0, 0.5), f32(hit.iterations) / 10.) * 0.25,
+            1.,
+        );
+}
+
+fn validate_find(pos: vec3f) -> bool {
+    let code = morton_code(normalize_coord(pos));
+    var next_morton_index = MAX_MORTON_INDEX + 1 - (u32(log2(f32(world.contree.size))) / 2);
+
+    var depth = 0u;
+    var parent_address: u32 = world.contree.root_addr;
+
+    if next_morton_index < MAX_MORTON_INDEX {
+        let parent = inners[parent_address];
+        let index = morton_index(code, next_morton_index);
+        let child_addr = parent.children[index];
+
+        let child_exists = check_bit(parent.contains, index);
+        let child_leaf = check_bit(parent.leaf, index);
+    }
+
+    return true;
 }
 
 // raycast to each light source nearby, return an rgb value representing the sum
@@ -114,7 +136,7 @@ fn in_bounds(p: vec3f) -> bool {
 // convert from a signed coordinate in the range of the contree to an unsigned
 // contree-coordinate
 fn normalize_coord(p: vec3f) -> vec3u {
-    return vec3u(p - vec3f(round(world.contree.center_offset)) + f32(world.contree.size));
+    return vec3u(p - world.contree.center_offset + (f32(world.contree.size + 1) / 2.));
 }
 
 // interleave a 32bit number with zero to get a 64 bit number
@@ -243,13 +265,14 @@ fn find(pos: vec3f) -> FindResult {
 }
 
 fn check_bit(val: array<u32, 2>, idx: u32) -> bool {
-    return ((select(val[0], val[1], idx < 32) >> (idx % 32)) & 1u) == 1u;
+    return ((select(val[1], val[0], idx < 32) >> (idx % 32)) & 1u) == 1u;
 }
 
 struct Hit {
     valid: bool,
     location: vec3f,
     material: u32,
+    iterations: u32,
 }
 
 // traverse a ray, bouncing a given maximum number of times
@@ -258,11 +281,13 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
     let inv_norm_dir = 1. / norm_dir;
     var p = pos + 0.5 - world.contree.center_offset;
     let dir_pos = max(select(sign(dir), vec3f(0.), dir == vec3f(0.)), vec3f(0.));
+    var i: u32 = 1;
 
     if !in_bounds(p - 0.5 + world.contree.center_offset) {
         let boundary = vec3f(f32(world.contree.size / 2)) * sign(p);
         let boundary_dist = (boundary - p) * inv_norm_dir;
         p += max(max(boundary_dist.x, boundary_dist.y), boundary_dist.z) * norm_dir;
+        i += 1;
     }
 
     var find_p = p + (norm_dir * 0.00001);
@@ -274,13 +299,13 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
         if res.is_leaf && res.valid_material && res.traversal_index <= MAX_MORTON_INDEX
             && check_bit(leaves[res.leaf_address].contains, cidx)
             && leaves[res.leaf_address].children[cidx] != 0 {
-            return Hit(true, p - 0.5 + world.contree.center_offset, res.material);
+            return Hit(true, p - 0.5 + world.contree.center_offset, res.material, i);
         }
 
         // When moving in a node, unless you know it has no children, you can only move 1/4 at a time
         var child_size: f32;
         if res.is_leaf
-            || ((inners[res.parent_address].contains[0] + inners[res.parent_address].contains[1])
+            || ((inners[res.parent_address].contains[1] + inners[res.parent_address].contains[0])
                 != 0) {
             child_size = f32(world.contree.size >> ((res.depth + 1) << 1));
         } else {
@@ -296,7 +321,8 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
         p += min(min(dist.x, dist.y), dist.z) * norm_dir;
 
         find_p = p + (norm_dir * 0.00001);
+        i += 1;
     }
 
-    return Hit(false, vec3f(0.), 0);
+    return Hit(false, vec3f(0.), 0, i);
 }

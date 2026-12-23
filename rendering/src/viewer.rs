@@ -48,6 +48,8 @@ impl ApplicationHandler for App {
 
         if let Some(r) = &mut self.renderer {
             r.contree.insert(Vec3::ZERO, 10);
+            // r.contree.insert(Vec3::new(1., 0., 1.), 10);
+            dbg!(&r.contree);
         }
     }
 

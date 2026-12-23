@@ -72,7 +72,7 @@ impl Default for Camera {
     fn default() -> Self {
         Self {
             rotation_matrix: Mat4::default().to_cols_array(),
-            position: Default::default(),
+            position: [0., 0., -2.],
             size: Default::default(),
             fov: 60.,
             _padding_1: Default::default(),
