@@ -78,9 +78,12 @@ fn fs_main(@builtin(position) in: vec4f) -> @location(0) vec4f {
     if hit.valid {
         color += vec3f(1.);
     }
+    var iterations_shade = vec3f(0.);
+    if hit.iterations > 0 {
+        iterations_shade = mix(vec3f(1., 1., 0.), vec3f(0.5, 0, 0.5), f32(hit.iterations) / 10.);
+    }
 
     let tone_mapped = color / (color + 1.);
-    let iterations_shade = mix(vec3f(1., 1., 0.), vec3f(0.5, 0, 0.5), f32(hit.iterations) / 10.);
     return vec4f(0.75 * color + 0.25 * iterations_shade, 1.);
 }
 
@@ -240,6 +243,7 @@ fn find(pos: vec3f) -> FindResult {
                 );
         }
     }
+
     return FindResult(false, false, 0u, false, 0u, 0u, code, next_morton_index, 0u);
 }
 
@@ -263,17 +267,16 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
     var i: u32 = 0;
 
     if !in_bounds(p - 0.5 + world.contree.center_offset) {
-        let pos_boundary = f32(world.contree.size / 2);
-        let boundary_dist = min(
-                ((pos_boundary - p) * inv_norm_dir),
-                ((-pos_boundary - p) * inv_norm_dir),
+        let pos_boundary = f32(world.contree.size / 2) * sign(p);
+        let boundary_dist = max(
+                min((pos_boundary - p) * inv_norm_dir, (-pos_boundary - p) * inv_norm_dir),
+                vec3f(0.),
             );
         p += max(max(boundary_dist.x, boundary_dist.y), boundary_dist.z) * norm_dir;
-        i += 1;
     }
 
-    var find_p = p + (norm_dir * 0.00001);
-    while in_bounds(find_p - 0.5 + world.contree.center_offset) && i < 100 {
+    var find_p = p + (norm_dir * 0.0001);
+    while in_bounds(find_p - 0.5 + world.contree.center_offset) && i < 200 {
         let res = find(find_p - 0.5 + world.contree.center_offset);
 
         // break if hit solid
@@ -297,7 +300,7 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
         // Maximum t before hitting boundary on each axis
         let max_t = (boundary - p) * inv_norm_dir;
 
-        let dist = abs(max_t * sign(norm_dir));
+        let dist = max(max_t, vec3f(0.));
         p += min(min(dist.x, dist.y), dist.z) * norm_dir;
 
         find_p = p + (norm_dir * 0.0001);

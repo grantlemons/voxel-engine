@@ -15,7 +15,6 @@ pub struct ChannelBinding {
 
 impl GPUBindable for ChannelBinding {
     fn write_inner(&self, addr: Addr, data: &[ContreeInner]) {
-        dbg!("inner", data);
         let _ = self.writer.send(BufferWriteCommand {
             target_buffer: self.inner_buffer.clone(),
             offset: addr as u64 * size_of::<ContreeInner>() as u64,
@@ -24,7 +23,6 @@ impl GPUBindable for ChannelBinding {
     }
 
     fn write_leaf(&self, addr: Addr, data: &[ContreeLeaf]) {
-        dbg!("leaf", data);
         let _ = self.writer.send(BufferWriteCommand {
             target_buffer: self.leaf_buffer.clone(),
             offset: addr as u64 * size_of::<ContreeLeaf>() as u64,
@@ -76,7 +74,7 @@ impl Default for Camera {
             rotation_matrix: Mat4::default().to_cols_array(),
             position: [0., 0., -2.],
             size: Default::default(),
-            fov: 60.,
+            fov: 80.,
             _padding_1: Default::default(),
             _padding_2: Default::default(),
         }

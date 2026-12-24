@@ -13,8 +13,12 @@ impl<T: GPUBindable> Contree<T> {
             .max(Vec3::ZERO);
 
         if !self.in_bounds(p - 0.5 + self.center_offset) {
-            let boundary = Vec3::splat((self.size / 2) as f32) * p.signum();
-            p += ((boundary - p) * inv_norm_dir)
+            let boundary = Vec3::splat((self.size / 2) as f32);
+            let dist = Vec3::ZERO.max(Vec3::min(
+                (boundary - p) * inv_norm_dir,
+                (-boundary - p) * inv_norm_dir,
+            ));
+            p += dist
                 .to_array()
                 .into_iter()
                 .filter(|x| x.is_normal())
@@ -22,7 +26,7 @@ impl<T: GPUBindable> Contree<T> {
                 * norm_dir;
         }
 
-        let mut find_p = p + (norm_dir * 0.00001);
+        let mut find_p = p + (norm_dir * 0.0001);
         while self.in_bounds(find_p - 0.5 + self.center_offset) {
             let FindResult {
                 leaf_address,
