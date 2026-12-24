@@ -73,7 +73,7 @@ fn fs_main(@builtin(position) in: vec4f) -> @location(0) vec4f {
         );
     let dir = rot_mat * pixel_dir;
 
-    let hit = raycast(world.camera.position + world.contree.center_offset, dir);
+    let hit = raycast(world.camera.position - world.contree.center_offset, dir);
     var color = vec3f(0.);
     if hit.valid {
         color += vec3f(1.);

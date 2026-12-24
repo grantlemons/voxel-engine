@@ -56,6 +56,8 @@ impl ApplicationHandler for App {
             r.contree.insert(Vec3::new(-8., -7., -8.), 10);
             r.contree.insert(Vec3::new(-8., -8., -7.), 10);
             r.contree.insert(Vec3::new(-7., -8., -8.), 10);
+            r.contree.insert(Vec3::new(-9., -9., -9.), 10);
+            r.contree.insert(Vec3::new(8., 8., 8.), 10);
         }
     }
 
