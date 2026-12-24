@@ -54,8 +54,9 @@ pub struct Camera {
 pub struct ContreeData {
     size: u32,
     root_addr: u32,
+    _padding_1: [u32; 2],
     center_offset: [f32; 3],
-    _padding: [u32; 3],
+    _padding_2: u32,
 }
 
 // 32 bytes
@@ -369,8 +370,9 @@ impl Renderer {
             contree: ContreeData {
                 size: self.contree.size,
                 root_addr: self.contree.root.unwrap(),
+                _padding_1: [0; 2],
                 center_offset: self.contree.center_offset.to_array(),
-                _padding: [0; 3],
+                _padding_2: 0,
             },
         };
 

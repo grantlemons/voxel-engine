@@ -73,7 +73,7 @@ fn fs_main(@builtin(position) in: vec4f) -> @location(0) vec4f {
         );
     let dir = rot_mat * pixel_dir;
 
-    let hit = raycast(world.camera.position, dir);
+    let hit = raycast(world.camera.position + world.contree.center_offset, dir);
     var color = vec3f(0.);
     if hit.valid {
         color += vec3f(1.);
@@ -111,14 +111,14 @@ fn svo_abs_vector(v: vec3f) -> vec3f {
 }
 
 fn in_bounds(p: vec3f) -> bool {
-    let a = vec3u(round(svo_abs_vector(p - world.contree.center_offset)));
+    let a = vec3u(round(svo_abs_vector(p)));
     return max(max(a.x, a.y), a.z) < (world.contree.size >> 1);
 }
 
 // convert from a signed coordinate in the range of the contree to an unsigned
 // contree-coordinate
 fn normalize_coord(p: vec3f) -> vec3u {
-    return vec3u(p - world.contree.center_offset + (f32(world.contree.size + 1) / 2.));
+    return vec3u(p + (f32(world.contree.size + 1) / 2.));
 }
 
 // interleave a 32bit number with zero to get a 64 bit number
@@ -253,7 +253,6 @@ fn check_bit(val: array<u32, 2>, idx: u32) -> bool {
 
 struct Hit {
     valid: bool,
-    location: vec3f,
     material: u32,
     iterations: u32,
 }
@@ -262,11 +261,11 @@ struct Hit {
 fn raycast(pos: vec3f, dir: vec3f) -> Hit {
     let norm_dir = normalize(dir);
     let inv_norm_dir = 1. / norm_dir;
-    var p = pos + 0.5 - world.contree.center_offset;
+    var p = pos + 0.5;
     let dir_pos = max(select(sign(dir), vec3f(0.), dir == vec3f(0.)), vec3f(0.));
     var i: u32 = 0;
 
-    if !in_bounds(p - 0.5 + world.contree.center_offset) {
+    if !in_bounds(p - 0.5) {
         let pos_boundary = f32(world.contree.size / 2) * sign(p);
         let boundary_dist = max(
                 min((pos_boundary - p) * inv_norm_dir, (-pos_boundary - p) * inv_norm_dir),
@@ -276,13 +275,13 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
     }
 
     var find_p = p + (norm_dir * 0.0001);
-    while in_bounds(find_p - 0.5 + world.contree.center_offset) && i < 200 {
-        let res = find(find_p - 0.5 + world.contree.center_offset);
+    while in_bounds(find_p - 0.5) && i < 200 {
+        let res = find(find_p - 0.5);
 
         // break if hit solid
         let cidx = morton_index(res.traversal_code, res.traversal_index);
         if res.is_leaf && res.valid_material {
-            return Hit(true, p - 0.5 + world.contree.center_offset, res.material, i);
+            return Hit(true, res.material, i);
         }
 
         // When moving in a node, unless you know it has no children, you can only move 1/4 at a time
@@ -307,5 +306,5 @@ fn raycast(pos: vec3f, dir: vec3f) -> Hit {
         i += 1;
     }
 
-    return Hit(false, p - 0.5 + world.contree.center_offset, 0, i);
+    return Hit(false, 0, i);
 }
