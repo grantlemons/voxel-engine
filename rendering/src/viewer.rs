@@ -47,9 +47,11 @@ impl ApplicationHandler for App {
         self.renderer = Some(pollster::block_on(Renderer::new(window)).unwrap());
 
         if let Some(r) = &mut self.renderer {
-            r.contree.insert(Vec3::ZERO, 10);
-            // r.contree.insert(Vec3::new(1., 0., 1.), 10);
-            dbg!(&r.contree);
+            r.contree.insert(Vec3::new(1., 0., 0.), 10);
+            r.contree.insert(Vec3::new(1., 0., 1.), 10);
+            r.contree.insert(Vec3::new(0., 0., 0.), 10);
+            r.contree.insert(Vec3::new(-1., 0., 0.), 10);
+            r.contree.insert(Vec3::new(0., 1., 0.), 10);
         }
     }
 

@@ -24,7 +24,6 @@ impl<T: GPUBindable> Contree<T> {
             let parent = self.inners[parent_address as usize];
             let index = morton_index(code, next_morton_index).expect("Traversal iter empty!");
             let child_addr = parent.children[index as usize] as Addr;
-            dbg!(index);
 
             let child_exists = (parent.contains >> index) & 1 == 1;
             let child_leaf = (parent.leaf >> index) & 1 == 1;

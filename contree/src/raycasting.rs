@@ -56,7 +56,7 @@ impl<T: GPUBindable> Contree<T> {
             // WARN: May have platform-dependent behavior
             p += max_t.abs().min_element() * norm_dir;
 
-            find_p = p + (norm_dir * 0.00001);
+            find_p = p + (norm_dir * 0.0001);
         }
         None
     }
