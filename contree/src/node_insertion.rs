@@ -35,6 +35,7 @@ impl<T: GPUBindable> Contree<T> {
             // set current node as child of new node
             self.inners[new_root as usize].children[old_root_new_index as usize] =
                 self.root.unwrap();
+            self.inners[new_root as usize].contains |= 1 << old_root_new_index;
             self.binding
                 .write_inner(new_root, &[self.inners[new_root as usize]]);
 
